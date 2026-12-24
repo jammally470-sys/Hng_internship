@@ -61,33 +61,232 @@
 <body class="bg-slate-950 text-slate-100 font-sans h-full antialiased selection:bg-brand-500 selection:text-white flex flex-col min-h-screen">
 
     <!-- Authentication / Login View -->
-    <div id="auth-view" class="fixed inset-0 z-50 bg-slate-950 flex items-center justify-center p-4 transition-opacity duration-300">
+    <div id="auth-view" class="fixed inset-0 z-50 bg-slate-950 flex items-center justify-center p-4 py-8 overflow-y-auto transition-opacity duration-300">
         <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-brand-900/20 via-slate-950 to-slate-950 pointer-events-none"></div>
-        <div class="relative w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-8 overflow-hidden">
+        <div class="relative my-auto w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-8 overflow-hidden">
             <div class="absolute -top-12 -right-12 w-32 h-32 bg-brand-500/10 rounded-full blur-2xl pointer-events-none"></div>
-            
+
             <!-- Brand Logo Header -->
-            <div class="text-center mb-8">
+            <div class="text-center mb-6">
                 <div class="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-500 text-white shadow-lg shadow-brand-500/20 mb-4">
                     <i class="fa-solid fa-microchip text-2xl"></i>
                 </div>
                 <h1 class="text-2xl font-bold tracking-tight text-white">CoreTech <span class="text-brand-500">by Jamal</span></h1>
-                <p class="text-sm text-slate-400 mt-1">Sign in to access elite hardware & tech gear</p>
+                <p id="auth-subtitle" class="text-sm text-slate-400 mt-1">Sign in to access elite hardware & tech gear</p>
             </div>
 
-            <!-- Google sign-in starts the server-side OAuth flow. -->
-            <button onclick="handleGoogleAuth()" type="button" class="w-full flex items-center justify-center gap-3 bg-white hover:bg-slate-100 text-slate-900 font-medium py-3 px-4 rounded-xl transition duration-200 shadow-sm mb-6 active:scale-[0.99]">
-                <svg class="w-5 h-5" viewBox="0 0 24 24">
-                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-                </svg>
-                Continue with Google
-            </button>
+            <!-- Mode Tabs (Sign in / Create account) -->
+            <div id="auth-tabs" class="grid grid-cols-2 gap-1 bg-slate-950/80 border border-slate-800 rounded-xl p-1 mb-5" role="tablist" aria-label="Authentication options">
+                <button id="tab-login" type="button" role="tab" aria-selected="true" onclick="setAuthMode('login')" class="py-2 text-xs font-semibold rounded-lg transition bg-brand-600 text-white shadow-sm">
+                    Sign in
+                </button>
+                <button id="tab-register" type="button" role="tab" aria-selected="false" onclick="setAuthMode('register')" class="py-2 text-xs font-semibold rounded-lg transition text-slate-400 hover:text-white">
+                    Create account
+                </button>
+            </div>
 
-            <div class="mt-6 text-center">
-                <p class="text-xs text-slate-500">Sign in securely with your Google Account.</p>
+            <!-- Inline Feedback Banner -->
+            <div id="auth-feedback" role="alert" class="hidden mb-4 px-3.5 py-2.5 rounded-xl text-xs font-medium leading-relaxed border"></div>
+
+            <!-- Manual Sign In Form -->
+            <form id="login-form" onsubmit="handleManualLogin(event)" class="space-y-4">
+                <div>
+                    <label for="login-email" class="block text-xs font-medium text-slate-300 mb-1.5">Email address</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-500">
+                            <i class="fa-solid fa-envelope text-xs"></i>
+                        </span>
+                        <input id="login-email" type="email" autocomplete="email" required placeholder="you@example.com" class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 transition">
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="login-password" class="block text-xs font-medium text-slate-300">Password</label>
+                        <button type="button" onclick="setAuthMode('forgot')" class="text-xs font-medium text-brand-400 hover:text-brand-300 transition">
+                            Forgot password?
+                        </button>
+                    </div>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-500">
+                            <i class="fa-solid fa-lock text-xs"></i>
+                        </span>
+                        <input id="login-password" type="password" autocomplete="current-password" required placeholder="Enter your password" class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-10 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 transition">
+                        <button type="button" onclick="togglePasswordVisibility('login-password', this)" aria-label="Show password" class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-500 hover:text-slate-300 transition">
+                            <i class="fa-solid fa-eye text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button id="login-submit" type="submit" class="w-full bg-brand-600 hover:bg-brand-500 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold py-3 px-4 rounded-xl transition duration-200 shadow-lg shadow-brand-600/20 active:scale-[0.99] text-sm">
+                    Sign in
+                </button>
+            </form>
+
+            <!-- Create Account Form -->
+            <form id="register-form" onsubmit="handleManualRegister(event)" class="hidden space-y-3.5">
+                <div>
+                    <label for="register-name" class="block text-xs font-medium text-slate-300 mb-1.5">Full name</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-500">
+                            <i class="fa-solid fa-user text-xs"></i>
+                        </span>
+                        <input id="register-name" type="text" autocomplete="name" maxlength="100" required placeholder="Jamal Adeyemi" class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 transition">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="register-email" class="block text-xs font-medium text-slate-300 mb-1.5">Email address</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-500">
+                            <i class="fa-solid fa-envelope text-xs"></i>
+                        </span>
+                        <input id="register-email" type="email" autocomplete="email" required placeholder="you@example.com" class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 transition">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="register-password" class="block text-xs font-medium text-slate-300 mb-1.5">Password</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-500">
+                            <i class="fa-solid fa-lock text-xs"></i>
+                        </span>
+                        <input id="register-password" type="password" autocomplete="new-password" maxlength="128" required placeholder="Create a strong password" oninput="updatePasswordChecklist('register-password', 'register-password-rules'); updateConfirmHint('register-password', 'register-confirm-password', 'register-confirm-hint')" class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-10 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 transition">
+                        <button type="button" onclick="togglePasswordVisibility('register-password', this)" aria-label="Show password" class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-500 hover:text-slate-300 transition">
+                            <i class="fa-solid fa-eye text-xs"></i>
+                        </button>
+                    </div>
+                    <ul id="register-password-rules" class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] text-slate-400">
+                        <li data-rule="length" class="flex items-center gap-1.5"><i class="fa-regular fa-circle text-[9px] text-slate-600"></i> 8+ characters</li>
+                        <li data-rule="uppercase" class="flex items-center gap-1.5"><i class="fa-regular fa-circle text-[9px] text-slate-600"></i> Uppercase (A-Z)</li>
+                        <li data-rule="lowercase" class="flex items-center gap-1.5"><i class="fa-regular fa-circle text-[9px] text-slate-600"></i> Lowercase (a-z)</li>
+                        <li data-rule="number" class="flex items-center gap-1.5"><i class="fa-regular fa-circle text-[9px] text-slate-600"></i> Number (0-9)</li>
+                        <li data-rule="special" class="flex items-center gap-1.5 sm:col-span-2"><i class="fa-regular fa-circle text-[9px] text-slate-600"></i> Special character (!@#$...)</li>
+                    </ul>
+                </div>
+
+                <div>
+                    <label for="register-confirm-password" class="block text-xs font-medium text-slate-300 mb-1.5">Confirm password</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-500">
+                            <i class="fa-solid fa-shield-halved text-xs"></i>
+                        </span>
+                        <input id="register-confirm-password" type="password" autocomplete="new-password" maxlength="128" required placeholder="Re-enter your password" oninput="updateConfirmHint('register-password', 'register-confirm-password', 'register-confirm-hint')" class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-10 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 transition">
+                        <button type="button" onclick="togglePasswordVisibility('register-confirm-password', this)" aria-label="Show password" class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-500 hover:text-slate-300 transition">
+                            <i class="fa-solid fa-eye text-xs"></i>
+                        </button>
+                    </div>
+                    <p id="register-confirm-hint" class="hidden mt-1 text-[11px]"></p>
+                </div>
+
+                <button id="register-submit" type="submit" class="w-full bg-brand-600 hover:bg-brand-500 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold py-3 px-4 rounded-xl transition duration-200 shadow-lg shadow-brand-600/20 active:scale-[0.99] text-sm">
+                    Create account
+                </button>
+            </form>
+
+            <!-- Forgot Password Form -->
+            <form id="forgot-form" onsubmit="handleForgotPassword(event)" class="hidden space-y-4">
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    Enter the email address for your manual account and we'll send you a link to reset your password.
+                </p>
+
+                <div>
+                    <label for="forgot-email" class="block text-xs font-medium text-slate-300 mb-1.5">Email address</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-500">
+                            <i class="fa-solid fa-envelope text-xs"></i>
+                        </span>
+                        <input id="forgot-email" type="email" autocomplete="email" required placeholder="you@example.com" class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 transition">
+                    </div>
+                </div>
+
+                <button id="forgot-submit" type="submit" class="w-full bg-brand-600 hover:bg-brand-500 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold py-3 px-4 rounded-xl transition duration-200 shadow-lg shadow-brand-600/20 active:scale-[0.99] text-sm">
+                    Send reset link
+                </button>
+
+                <div id="dev-reset-box" class="hidden p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 space-y-2">
+                    <p class="leading-relaxed">Local dev mode: no email service is configured. Click below to open the reset form:</p>
+                    <button type="button" id="dev-reset-btn" class="w-full py-2 px-3 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 font-semibold transition">
+                        Open password reset form
+                    </button>
+                </div>
+
+                <button type="button" onclick="setAuthMode('login')" class="w-full text-xs font-medium text-slate-400 hover:text-white transition py-1">
+                    <i class="fa-solid fa-arrow-left mr-1.5"></i> Back to sign in
+                </button>
+            </form>
+
+            <!-- Reset Password Form -->
+            <form id="reset-form" onsubmit="handleResetPassword(event)" class="hidden space-y-3.5">
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    Create a new password that meets all security requirements below.
+                </p>
+
+                <div>
+                    <label for="reset-password" class="block text-xs font-medium text-slate-300 mb-1.5">New password</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-500">
+                            <i class="fa-solid fa-lock text-xs"></i>
+                        </span>
+                        <input id="reset-password" type="password" autocomplete="new-password" maxlength="128" required placeholder="Enter a new strong password" oninput="updatePasswordChecklist('reset-password', 'reset-password-rules'); updateConfirmHint('reset-password', 'reset-confirm-password', 'reset-confirm-hint')" class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-10 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 transition">
+                        <button type="button" onclick="togglePasswordVisibility('reset-password', this)" aria-label="Show password" class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-500 hover:text-slate-300 transition">
+                            <i class="fa-solid fa-eye text-xs"></i>
+                        </button>
+                    </div>
+                    <ul id="reset-password-rules" class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] text-slate-400">
+                        <li data-rule="length" class="flex items-center gap-1.5"><i class="fa-regular fa-circle text-[9px] text-slate-600"></i> 8+ characters</li>
+                        <li data-rule="uppercase" class="flex items-center gap-1.5"><i class="fa-regular fa-circle text-[9px] text-slate-600"></i> Uppercase (A-Z)</li>
+                        <li data-rule="lowercase" class="flex items-center gap-1.5"><i class="fa-regular fa-circle text-[9px] text-slate-600"></i> Lowercase (a-z)</li>
+                        <li data-rule="number" class="flex items-center gap-1.5"><i class="fa-regular fa-circle text-[9px] text-slate-600"></i> Number (0-9)</li>
+                        <li data-rule="special" class="flex items-center gap-1.5 sm:col-span-2"><i class="fa-regular fa-circle text-[9px] text-slate-600"></i> Special character (!@#$...)</li>
+                    </ul>
+                </div>
+
+                <div>
+                    <label for="reset-confirm-password" class="block text-xs font-medium text-slate-300 mb-1.5">Confirm new password</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-500">
+                            <i class="fa-solid fa-shield-halved text-xs"></i>
+                        </span>
+                        <input id="reset-confirm-password" type="password" autocomplete="new-password" maxlength="128" required placeholder="Re-enter your new password" oninput="updateConfirmHint('reset-password', 'reset-confirm-password', 'reset-confirm-hint')" class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-10 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 transition">
+                        <button type="button" onclick="togglePasswordVisibility('reset-confirm-password', this)" aria-label="Show password" class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-500 hover:text-slate-300 transition">
+                            <i class="fa-solid fa-eye text-xs"></i>
+                        </button>
+                    </div>
+                    <p id="reset-confirm-hint" class="hidden mt-1 text-[11px]"></p>
+                </div>
+
+                <button id="reset-submit" type="submit" class="w-full bg-brand-600 hover:bg-brand-500 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold py-3 px-4 rounded-xl transition duration-200 shadow-lg shadow-brand-600/20 active:scale-[0.99] text-sm">
+                    Update password
+                </button>
+
+                <button type="button" onclick="setAuthMode('login')" class="w-full text-xs font-medium text-slate-400 hover:text-white transition py-1">
+                    <i class="fa-solid fa-arrow-left mr-1.5"></i> Back to sign in
+                </button>
+            </form>
+
+            <!-- Google OAuth Section -->
+            <div id="google-auth-section">
+                <div class="relative flex items-center my-5">
+                    <div class="flex-grow border-t border-slate-800"></div>
+                    <span class="flex-shrink mx-3 text-[11px] uppercase tracking-wider text-slate-500 font-medium">or</span>
+                    <div class="flex-grow border-t border-slate-800"></div>
+                </div>
+
+                <!-- Google sign-in starts the server-side OAuth flow. -->
+                <button onclick="handleGoogleAuth()" type="button" class="w-full flex items-center justify-center gap-3 bg-white hover:bg-slate-100 text-slate-900 font-medium py-3 px-4 rounded-xl transition duration-200 shadow-sm active:scale-[0.99]">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24">
+                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                    </svg>
+                    Continue with Google
+                </button>
+
+                <div class="mt-5 text-center">
+                    <p class="text-xs text-slate-500">Sign in securely with your email & password or Google Account.</p>
+                </div>
             </div>
         </div>
     </div>
@@ -350,13 +549,332 @@
         let cart = [];
         let currentCategory = 'All';
         let currentUser = null;
+        let pendingResetToken = '';
+
+        // Auth View & Password Policy Helpers
+        const authSubtitles = {
+            login: 'Sign in to access elite hardware & tech gear',
+            register: 'Create your CoreTech account',
+            forgot: 'Reset your manual password',
+            reset: 'Choose a strong new password'
+        };
+
+        function setAuthMode(mode, { keepFeedback = false } = {}) {
+            const modes = ['login', 'register', 'forgot', 'reset'];
+            modes.forEach(name => {
+                const form = document.getElementById(`${name}-form`);
+                if (form) form.classList.toggle('hidden', name !== mode);
+            });
+
+            document.getElementById('auth-subtitle').textContent = authSubtitles[mode] || authSubtitles.login;
+            const showTabs = mode === 'login' || mode === 'register';
+            document.getElementById('auth-tabs').classList.toggle('hidden', !showTabs);
+            document.getElementById('google-auth-section').classList.toggle('hidden', !showTabs);
+
+            const loginTab = document.getElementById('tab-login');
+            const registerTab = document.getElementById('tab-register');
+            const activeClass = 'py-2 text-xs font-semibold rounded-lg transition bg-brand-600 text-white shadow-sm';
+            const inactiveClass = 'py-2 text-xs font-semibold rounded-lg transition text-slate-400 hover:text-white';
+            loginTab.className = mode === 'login' ? activeClass : inactiveClass;
+            registerTab.className = mode === 'register' ? activeClass : inactiveClass;
+            loginTab.setAttribute('aria-selected', String(mode === 'login'));
+            registerTab.setAttribute('aria-selected', String(mode === 'register'));
+
+            if (!keepFeedback) clearAuthFeedback();
+            if (mode !== 'forgot') {
+                document.getElementById('dev-reset-box').classList.add('hidden');
+            }
+        }
+
+        function showAuthFeedback(message, type = 'error') {
+            const el = document.getElementById('auth-feedback');
+            const styles = {
+                error: 'bg-red-500/10 border-red-500/30 text-red-200',
+                success: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200',
+                info: 'bg-brand-500/10 border-brand-500/30 text-brand-200'
+            };
+            el.className = `mb-4 px-3.5 py-2.5 rounded-xl text-xs font-medium leading-relaxed border ${styles[type] || styles.error}`;
+            el.textContent = message;
+            el.classList.remove('hidden');
+        }
+
+        function clearAuthFeedback() {
+            const el = document.getElementById('auth-feedback');
+            el.textContent = '';
+            el.classList.add('hidden');
+        }
+
+        function togglePasswordVisibility(inputId, button) {
+            const input = document.getElementById(inputId);
+            const icon = button.querySelector('i');
+            const reveal = input.type === 'password';
+            input.type = reveal ? 'text' : 'password';
+            button.setAttribute('aria-label', reveal ? 'Hide password' : 'Show password');
+            icon.className = reveal ? 'fa-solid fa-eye-slash text-xs' : 'fa-solid fa-eye text-xs';
+        }
+
+        function checkPasswordRules(password) {
+            return {
+                length: password.length >= 8 && password.length <= 128,
+                uppercase: /[A-Z]/.test(password),
+                lowercase: /[a-z]/.test(password),
+                number: /[0-9]/.test(password),
+                special: /[^A-Za-z0-9\s]/.test(password)
+            };
+        }
+
+        function validatePasswordClient(password) {
+            if (password.length > 128) {
+                return { valid: false, message: 'Password must be 128 characters or fewer.' };
+            }
+            const missing = [];
+            if (password.length < 8) missing.push('at least 8 characters');
+            if (!/[A-Z]/.test(password)) missing.push('an uppercase letter');
+            if (!/[a-z]/.test(password)) missing.push('a lowercase letter');
+            if (!/[0-9]/.test(password)) missing.push('a number');
+            if (!/[^A-Za-z0-9\s]/.test(password)) missing.push('a special character');
+            return missing.length
+                ? { valid: false, message: `Password must contain ${missing.join(', ')}.` }
+                : { valid: true, message: null };
+        }
+
+        function updatePasswordChecklist(inputId, listId) {
+            const value = document.getElementById(inputId).value;
+            const rules = checkPasswordRules(value);
+            const list = document.getElementById(listId);
+            Object.entries(rules).forEach(([rule, passed]) => {
+                const item = list.querySelector(`[data-rule="${rule}"]`);
+                if (!item) return;
+                const icon = item.querySelector('i');
+                item.classList.toggle('text-emerald-400', passed);
+                item.classList.toggle('text-slate-400', !passed);
+                icon.className = passed
+                    ? 'fa-solid fa-circle-check text-[10px] text-emerald-400'
+                    : 'fa-regular fa-circle text-[9px] text-slate-600';
+            });
+        }
+
+        function updateConfirmHint(passwordId, confirmId, hintId) {
+            const password = document.getElementById(passwordId).value;
+            const confirm = document.getElementById(confirmId).value;
+            const hint = document.getElementById(hintId);
+            if (!confirm) {
+                hint.classList.add('hidden');
+                return;
+            }
+            const matches = password === confirm;
+            hint.textContent = matches ? 'Passwords match.' : 'Passwords do not match.';
+            hint.className = `mt-1 text-[11px] ${matches ? 'text-emerald-400' : 'text-red-400'}`;
+        }
+
+        function setSubmitLoading(buttonId, loading, idleLabel, loadingLabel) {
+            const btn = document.getElementById(buttonId);
+            btn.disabled = loading;
+            btn.textContent = loading ? loadingLabel : idleLabel;
+        }
+
+        function resetAuthForms() {
+            ['login-form', 'register-form', 'forgot-form', 'reset-form'].forEach(id => {
+                document.getElementById(id)?.reset();
+            });
+            updatePasswordChecklist('register-password', 'register-password-rules');
+            updatePasswordChecklist('reset-password', 'reset-password-rules');
+            document.getElementById('register-confirm-hint').classList.add('hidden');
+            document.getElementById('reset-confirm-hint').classList.add('hidden');
+            document.getElementById('dev-reset-box').classList.add('hidden');
+            clearAuthFeedback();
+        }
 
         // Authentication Handlers
         function handleGoogleAuth() {
             window.location.assign('/auth/google');
         }
 
-        function simulateLogin(userData) {
+        async function handleManualLogin(event) {
+            event.preventDefault();
+            clearAuthFeedback();
+
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+            if (!email || !password) {
+                showAuthFeedback('Please enter both your email address and password.');
+                return;
+            }
+
+            setSubmitLoading('login-submit', true, 'Sign in', 'Signing in...');
+            try {
+                const response = await fetch('/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ email, password })
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    showAuthFeedback(data.error || 'Could not sign in. Please try again.');
+                    return;
+                }
+                resetAuthForms();
+                simulateLogin({
+                    name: data.user.name,
+                    email: data.user.email,
+                    avatar: (data.user.name || data.user.email).charAt(0).toUpperCase()
+                });
+            } catch (_error) {
+                showAuthFeedback('Network error. Please check your connection and try again.');
+            } finally {
+                setSubmitLoading('login-submit', false, 'Sign in', 'Signing in...');
+            }
+        }
+
+        async function handleManualRegister(event) {
+            event.preventDefault();
+            clearAuthFeedback();
+
+            const name = document.getElementById('register-name').value.trim();
+            const email = document.getElementById('register-email').value.trim();
+            const password = document.getElementById('register-password').value;
+            const confirmPassword = document.getElementById('register-confirm-password').value;
+
+            if (!name) {
+                showAuthFeedback('Please enter your full name.');
+                return;
+            }
+            const check = validatePasswordClient(password);
+            if (!check.valid) {
+                showAuthFeedback(check.message);
+                return;
+            }
+            if (password !== confirmPassword) {
+                showAuthFeedback('Passwords do not match.');
+                return;
+            }
+
+            setSubmitLoading('register-submit', true, 'Create account', 'Creating account...');
+            try {
+                const response = await fetch('/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ name, email, password })
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    showAuthFeedback(data.error || 'Could not create your account. Please try again.');
+                    return;
+                }
+                resetAuthForms();
+                simulateLogin({
+                    name: data.user.name,
+                    email: data.user.email,
+                    avatar: (data.user.name || data.user.email).charAt(0).toUpperCase()
+                }, `Welcome, ${data.user.name}! Your CoreTech account is ready.`);
+            } catch (_error) {
+                showAuthFeedback('Network error. Please check your connection and try again.');
+            } finally {
+                setSubmitLoading('register-submit', false, 'Create account', 'Creating account...');
+            }
+        }
+
+        async function handleForgotPassword(event) {
+            event.preventDefault();
+            clearAuthFeedback();
+            document.getElementById('dev-reset-box').classList.add('hidden');
+
+            const email = document.getElementById('forgot-email').value.trim();
+            if (!email) {
+                showAuthFeedback('Please enter your email address.');
+                return;
+            }
+
+            setSubmitLoading('forgot-submit', true, 'Send reset link', 'Sending...');
+            try {
+                const response = await fetch('/auth/forgot-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ email })
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    showAuthFeedback(data.error || 'Could not process your request. Please try again.');
+                    return;
+                }
+
+                showAuthFeedback(data.message || 'If an account exists, a reset link has been sent.', 'success');
+
+                if (data.devResetUrl) {
+                    try {
+                        const parsed = new URL(data.devResetUrl, window.location.origin);
+                        const devToken = parsed.searchParams.get('reset_token');
+                        if (devToken) {
+                            const devBox = document.getElementById('dev-reset-box');
+                            const devBtn = document.getElementById('dev-reset-btn');
+                            devBtn.onclick = () => {
+                                pendingResetToken = devToken;
+                                setAuthMode('reset');
+                            };
+                            devBox.classList.remove('hidden');
+                        }
+                    } catch (_ignored) {
+                        // Ignore malformed dev URLs
+                    }
+                }
+            } catch (_error) {
+                showAuthFeedback('Network error. Please check your connection and try again.');
+            } finally {
+                setSubmitLoading('forgot-submit', false, 'Send reset link', 'Sending...');
+            }
+        }
+
+        async function handleResetPassword(event) {
+            event.preventDefault();
+            clearAuthFeedback();
+
+            const password = document.getElementById('reset-password').value;
+            const confirmPassword = document.getElementById('reset-confirm-password').value;
+
+            if (!pendingResetToken) {
+                showAuthFeedback('Reset link is missing or expired. Please request a new reset link.');
+                return;
+            }
+            const check = validatePasswordClient(password);
+            if (!check.valid) {
+                showAuthFeedback(check.message);
+                return;
+            }
+            if (password !== confirmPassword) {
+                showAuthFeedback('Passwords do not match.');
+                return;
+            }
+
+            setSubmitLoading('reset-submit', true, 'Update password', 'Updating...');
+            try {
+                const response = await fetch('/auth/reset-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ token: pendingResetToken, password })
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    showAuthFeedback(data.error || 'Could not update your password. Please request a new reset link.');
+                    return;
+                }
+
+                pendingResetToken = '';
+                resetAuthForms();
+                setAuthMode('login', { keepFeedback: true });
+                showAuthFeedback(data.message || 'Your password has been updated. You can now sign in.', 'success');
+                showToast('Password updated successfully.');
+            } catch (_error) {
+                showAuthFeedback('Network error. Please check your connection and try again.');
+            } finally {
+                setSubmitLoading('reset-submit', false, 'Update password', 'Updating...');
+            }
+        }
+
+        function simulateLogin(userData, welcomeMessage) {
             currentUser = userData;
             
             // Update UI profile elements
@@ -376,7 +894,7 @@
                 document.getElementById('shop-view').classList.add('fade-in');
                 
                 renderProducts(products);
-                showToast(`Welcome back, ${currentUser.name}! Connected to CoreTech by Jamal.`);
+                showToast(welcomeMessage || `Welcome back, ${currentUser.name}! Connected to CoreTech by Jamal.`);
             }, 300);
         }
 
@@ -395,6 +913,8 @@
             currentUser = null;
             cart = [];
             updateCartUI();
+            resetAuthForms();
+            setAuthMode('login');
 
             const authView = document.getElementById('auth-view');
             authView.style.display = 'flex';
@@ -590,15 +1110,20 @@
             toggleCartDrawer(false);
         }
 
-        // Toast Notification System
+        // Toast Notification System (XSS-safe text rendering)
         function showToast(message) {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
             toast.className = "bg-slate-900 border border-brand-500/40 text-slate-200 text-xs px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 fade-in pointer-events-auto";
-            toast.innerHTML = `
-                <i class="fa-solid fa-circle-check text-brand-400 text-sm"></i>
-                <span class="font-medium">${message}</span>
-            `;
+
+            const icon = document.createElement('i');
+            icon.className = 'fa-solid fa-circle-check text-brand-400 text-sm';
+            const text = document.createElement('span');
+            text.className = 'font-medium';
+            text.textContent = message;
+
+            toast.appendChild(icon);
+            toast.appendChild(text);
             container.appendChild(toast);
 
             setTimeout(() => {
@@ -608,12 +1133,20 @@
             }, 3500);
         }
 
-        // Restore the verified server session when returning to the storefront.
+        // Restore the verified server session or handle reset links when loading the storefront.
+        const initialParams = new URLSearchParams(window.location.search);
+        const resetTokenFromUrl = initialParams.get('reset_token');
+        if (resetTokenFromUrl) {
+            pendingResetToken = resetTokenFromUrl;
+            setAuthMode('reset');
+            window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
+        }
+
         fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' })
             .then(response => response.ok ? response.json() : Promise.reject(new Error('Session lookup failed')))
             .then(({ user }) => {
                 const params = new URLSearchParams(window.location.search);
-                if (user) {
+                if (user && !pendingResetToken) {
                     simulateLogin({
                         name: user.name,
                         email: user.email,
@@ -631,7 +1164,10 @@
                     server_error: 'Sign-in failed on the server. Check the server terminal for the OAuth stage and error code.'
                 };
                 const authError = params.get('auth_error');
-                if (authError && authMessages[authError]) showToast(authMessages[authError]);
+                if (authError && authMessages[authError]) {
+                    showToast(authMessages[authError]);
+                    showAuthFeedback(authMessages[authError]);
+                }
                 if (params.has('signed_in') || params.has('auth_error')) {
                     window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
                 }
