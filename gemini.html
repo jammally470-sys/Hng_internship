@@ -550,6 +550,10 @@
         let currentCategory = 'All';
         let currentUser = null;
         let pendingResetToken = '';
+        let activeSessionToken = 0;
+        let cartSyncVersion = 0;
+        let cartSyncedVersion = 0;
+        let cartSyncPromise = null;
 
         // Auth View & Password Policy Helpers
         const authSubtitles = {
@@ -876,6 +880,13 @@
 
         function simulateLogin(userData, welcomeMessage) {
             currentUser = userData;
+            activeSessionToken += 1;
+            const sessionToken = activeSessionToken;
+            cart = [];
+            cartSyncVersion = 0;
+            cartSyncedVersion = 0;
+            updateCartUI();
+            loadCartFromServer(sessionToken);
             
             // Update UI profile elements
             document.getElementById('user-display-name').innerText = currentUser.name;
@@ -899,6 +910,8 @@
         }
 
         async function logout() {
+            await flushCartSync();
+
             try {
                 const response = await fetch('/auth/logout', {
                     method: 'POST',
@@ -910,8 +923,11 @@
                 return;
             }
 
+            activeSessionToken += 1;
             currentUser = null;
             cart = [];
+            cartSyncVersion = 0;
+            cartSyncedVersion = 0;
             updateCartUI();
             resetAuthForms();
             setAuthMode('login');
@@ -1006,18 +1022,102 @@
             renderProducts(filtered);
         }
 
+        // Cart Persistence Helpers (Supabase via /api/cart)
+        async function loadCartFromServer(sessionToken) {
+            const versionBefore = cartSyncVersion;
+            try {
+                const response = await fetch('/api/cart', {
+                    credentials: 'same-origin',
+                    cache: 'no-store'
+                });
+                if (!response.ok) throw new Error('Cart load failed');
+                const data = await response.json();
+                if (!currentUser || sessionToken !== activeSessionToken || cartSyncVersion !== versionBefore) {
+                    return;
+                }
+                const savedItems = Array.isArray(data.items) ? data.items : [];
+                cart = savedItems
+                    .map(({ productId, quantity }) => {
+                        const product = products.find(p => p.id === productId);
+                        return product && Number.isInteger(quantity) && quantity > 0
+                            ? { ...product, quantity: Math.min(999, quantity) }
+                            : null;
+                    })
+                    .filter(Boolean);
+                updateCartUI();
+            } catch (_error) {
+                if (currentUser && sessionToken === activeSessionToken) {
+                    showToast('Could not load your saved cart.');
+                }
+            }
+        }
+
+        function scheduleCartSync() {
+            if (!currentUser) return;
+            cartSyncVersion += 1;
+            flushCartSync();
+        }
+
+        function flushCartSync() {
+            if (!currentUser || cartSyncedVersion >= cartSyncVersion) {
+                return cartSyncPromise || Promise.resolve();
+            }
+            if (cartSyncPromise) {
+                return cartSyncPromise;
+            }
+
+            const sessionToken = activeSessionToken;
+            cartSyncPromise = (async () => {
+                while (currentUser && sessionToken === activeSessionToken && cartSyncedVersion < cartSyncVersion) {
+                    const targetVersion = cartSyncVersion;
+                    const items = cart.map(item => ({
+                        productId: item.id,
+                        quantity: item.quantity
+                    }));
+                    try {
+                        const response = items.length === 0
+                            ? await fetch('/api/cart', {
+                                method: 'DELETE',
+                                credentials: 'same-origin'
+                            })
+                            : await fetch('/api/cart', {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json' },
+                                credentials: 'same-origin',
+                                body: JSON.stringify({ items })
+                            });
+                        if (response.status === 401) {
+                            showToast('Your session expired. Please sign in again to save your cart.');
+                            break;
+                        }
+                        if (!response.ok) throw new Error('Cart sync failed');
+                        cartSyncedVersion = Math.max(cartSyncedVersion, targetVersion);
+                    } catch (_error) {
+                        showToast('Could not save your cart changes. Please try again.');
+                        break;
+                    }
+                }
+            })().finally(() => {
+                cartSyncPromise = null;
+            });
+
+            return cartSyncPromise;
+        }
+
         // Cart Actions
         function addToCart(productId) {
             const product = products.find(p => p.id === productId);
+            if (!product) return;
             const existingItem = cart.find(item => item.id === productId);
 
             if (existingItem) {
-                existingItem.quantity += 1;
+                existingItem.quantity = Math.min(999, existingItem.quantity + 1);
             } else {
                 cart.push({ ...product, quantity: 1 });
             }
 
             updateCartUI();
+            scheduleCartSync();
             showToast(`Added ${product.name} to cart`);
         }
 
@@ -1025,16 +1125,18 @@
             const item = cart.find(i => i.id === productId);
             if (!item) return;
 
-            item.quantity += delta;
+            item.quantity = Math.min(999, item.quantity + delta);
             if (item.quantity <= 0) {
                 cart = cart.filter(i => i.id !== productId);
             }
             updateCartUI();
+            scheduleCartSync();
         }
 
         function removeFromCart(productId) {
             cart = cart.filter(i => i.id !== productId);
             updateCartUI();
+            scheduleCartSync();
             showToast("Item removed from cart");
         }
 
@@ -1107,6 +1209,7 @@
             showToast("Order simulated successfully! Thank you for shopping with CoreTech by Jamal.");
             cart = [];
             updateCartUI();
+            scheduleCartSync();
             toggleCartDrawer(false);
         }
 
